@@ -10,6 +10,7 @@ import MonthlyAnalysis from './pages/MonthlyAnalysis';
 import NotFound from './pages/NotFound';
 import TransactionForm from './pages/TransactionForm';
 import UploadStatement from './pages/UploadStatement';
+import Analysis from './pages/Analysis';
 
 export default function App() {
   return (
@@ -28,6 +29,8 @@ export default function App() {
           <Route path="transactions/new" element={<TransactionForm key="new" />} />
           <Route path="transactions/:id/edit" element={<TransactionForm key="edit" />} />
           <Route path="/upload" element={<UploadStatement />} />
+          <Route path="/analysis" element={<Analysis />} />
+          <Route path="/analysis" element={<MonthlyAnalysis />} />
         </Route>
       </Route>
       <Route path="*" element={<NotFound />} />

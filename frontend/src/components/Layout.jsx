@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth';
+import { NavLink } from "react-router-dom";
 
 export function Layout() {
   const [isNavOpen, setIsNavOpen] = useState(false);
@@ -124,16 +125,12 @@ export function Layout() {
     Upload statement
   </Link>
 </li>
-              <li className="nav-item">
-                <Link
-                  className="nav-link nav-link-custom"
-                  to="/analysis"
-                  onClick={() => setIsNavOpen(false)}
-                >
-                  Analysis
-                </Link>
-              </li>
-            </ul>
+<li className="nav-item">
+    <NavLink className="nav-link" to="/analysis">
+        Monthly analysis
+    </NavLink>
+</li>
+     </ul>
 
             <div className="d-flex align-items-center gap-3 pt-2 pt-lg-0 border-top border-lg-0 border-secondary">
               {/* Dynamic Interactive Notifications Bell */}
@@ -225,5 +222,4 @@ export function Layout() {
     </div>
   );
 }
-
 export default Layout;

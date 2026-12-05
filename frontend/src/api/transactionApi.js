@@ -33,6 +33,12 @@ export const transactionApi = {
   remove(id) {
     return apiClient.delete(`/api/transactions/${id}`);
   },
+
+  listRecent(limit = 5) {
+    return apiClient.get('/api/transactions', {
+      params: { page: 0, size: limit, sortBy: 'transactionDate', direction: 'DESC' },
+    });
+  },
 };
 
 export default transactionApi;

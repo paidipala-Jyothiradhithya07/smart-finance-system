@@ -1,187 +1,201 @@
-import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth';
 import { getOverview, getMonthlySummary } from '../api/finance';
 import { getTransactions } from '../api/transactions';
+import { getErrorMessage, getFieldErrors } from '../utils/errors';
 import { formatMoney, formatDate } from '../utils/format';
-import { getErrorMessage } from '../utils/errors';
 import Spinner from '../components/Spinner';
 import ErrorAlert from '../components/ErrorAlert';
 import EmptyState from '../components/EmptyState';
 
+function isMissing(value) {
+  return value === null || value === undefined;
+}
+
 export default function Dashboard() {
   const { user } = useAuth();
-  const [overview, setOverview] = useState(null);
-  const [monthlySummary, setMonthlySummary] = useState(null);
-  const [transactions, setTransactions] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const navigate = useNavigate();
+  const currency = user?.currency ?? 'INR';
+
+  const [state, setState] = useState({ status: 'loading', data: null, error: null });
 
   useEffect(() => {
-    let ignore = false;
-
-    Promise.all([
-      getOverview(),
-      getMonthlySummary(),
-      getTransactions({ size: 5 }),
-    ])
-      .then(([overviewData, monthlyData, txData]) => {
-        if (!ignore) {
-          setOverview(overviewData);
-          setMonthlySummary(monthlyData);
-          setTransactions(Array.isArray(txData) ? txData : (txData?.content || []));
-          setLoading(false);
+    let cancelled = false;
+    Promise.all([getOverview(), getMonthlySummary(), getTransactions({ size: 5 })])
+      .then(([overview, monthSummary, transactionsPage]) => {
+        if (!cancelled) {
+          setState({
+            status: 'ready',
+            data: { overview, monthSummary, transactionsPage },
+            error: null,
+          });
         }
       })
-      .catch((err) => {
-        if (!ignore) {
-          setError(getErrorMessage(err));
-          setLoading(false);
+      .catch((error) => {
+        if (!cancelled) {
+          setState({ status: 'error', data: null, error });
         }
       });
 
     return () => {
-      ignore = true;
+      cancelled = true;
     };
   }, []);
 
-  if (loading) {
+  if (state.status === 'loading') {
     return (
-      <div className="d-flex justify-content-center align-items-center py-5">
-        <Spinner text="Loading dashboard..." />
+      <div className="container py-4">
+        <h1 className="h3 fw-bold mb-4">Dashboard</h1>
+        <Spinner />
       </div>
     );
   }
 
-  if (error) {
+  if (state.status === 'error') {
     return (
-      <div className="py-4">
-        <ErrorAlert message={error} />
+      <div className="container py-4">
+        <h1 className="h3 fw-bold mb-4">Dashboard</h1>
+        <ErrorAlert
+          message={getErrorMessage(state.error)}
+          fieldErrors={getFieldErrors(state.error)}
+        />
       </div>
     );
   }
 
-  const months = monthlySummary?.months || [];
-  const latestMonth = months.length > 0 ? months[months.length - 1] : null;
-  const monthLabel = latestMonth?.label;
+  const overview = state.data?.overview;
+  const months = state.data?.monthSummary?.months ?? [];
+  const transactions = Array.isArray(state.data?.transactionsPage?.content)
+    ? state.data.transactionsPage.content
+    : [];
 
-  const renderSavings = () => {
-    if (!latestMonth || latestMonth.savings === null || latestMonth.savings === undefined) {
-      return (
-        <span title="Not available" className="text-muted">
-          Not available
-        </span>
-      );
-    }
+  if (months.length === 0 && transactions.length === 0) {
+    return (
+      <div className="container py-4">
+        <h1 className="h3 fw-bold mb-4">Dashboard</h1>
+        <div className="text-center">
+          <EmptyState
+            title="No data yet"
+            description="Upload a bank statement or add a transaction to get started."
+            actionLabel="Upload a statement"
+            onAction={() => navigate('/upload')}
+          />
+          <button
+            type="button"
+            className="btn btn-outline-primary"
+            onClick={() => navigate('/transactions/new')}
+          >
+            Add transaction
+          </button>
+        </div>
+      </div>
+    );
+  }
 
-    const val = latestMonth.savings;
-    const formatted = formatMoney(val, user?.currency);
+  const lastMonth = months.length > 0 ? months[months.length - 1] : null;
+  const incomeTitle = lastMonth ? `Income - ${lastMonth.label}` : 'Income';
+  const expensesTitle = lastMonth ? `Expenses - ${lastMonth.label}` : 'Expenses';
+  const savingsTitle = lastMonth ? `Savings - ${lastMonth.label}` : 'Savings';
 
-    if (val > 0) {
-      return <span className="text-success fw-bold">+{formatted}</span>;
+  function renderSavingsValue() {
+    if (!lastMonth || isMissing(lastMonth.savings)) {
+      return <span className="text-muted">Not available</span>;
     }
-    if (val < 0) {
-      return <span className="text-danger fw-bold">{formatted}</span>;
+    const formatted = formatMoney(lastMonth.savings, currency);
+    if (lastMonth.savings > 0) {
+      return <span className="text-success">+ {formatted} surplus</span>;
     }
-    return <span className="fw-bold">{formatted}</span>;
-  };
+    if (lastMonth.savings < 0) {
+      return <span className="text-danger">{formatted} deficit</span>;
+    }
+    return <span>{formatted}</span>;
+  }
 
   return (
-    <div className="py-2">
+    <div className="container py-4">
+      <h1 className="h3 fw-bold mb-4">Dashboard</h1>
+
       <div className="row g-3 mb-4">
-        {/* Total balance card */}
-        <div className="col-12 col-sm-6 col-lg-3">
+        <div className="col-12 col-sm-6 col-xl-3">
           <div className="card h-100 shadow-sm border-0" data-testid="dashboard-balance">
             <div className="card-body">
-              <h6 className="card-subtitle text-muted mb-2">Total balance</h6>
+              <h2 className="h6 card-subtitle text-muted mb-2">Total balance</h2>
               <div className="fs-4 fw-bold">
-                {overview?.closingBalance !== null && overview?.closingBalance !== undefined ? (
-                  formatMoney(overview.closingBalance, user?.currency)
-                ) : (
-                  <span title="Balance not available" className="text-muted">
+                {isMissing(overview?.closingBalance) ? (
+                  <span
+                    className="text-muted"
+                    title="The uploaded statements have no balance information"
+                  >
                     Not available
                   </span>
+                ) : (
+                  formatMoney(overview.closingBalance, currency)
                 )}
               </div>
+              <p className="text-muted small mb-0 mt-2">
+                Money in the account, from your bank statements
+              </p>
             </div>
           </div>
         </div>
 
-        {/* Income card */}
-        <div className="col-12 col-sm-6 col-lg-3">
+        <div className="col-12 col-sm-6 col-xl-3">
           <div className="card h-100 shadow-sm border-0" data-testid="dashboard-income">
             <div className="card-body">
-              <h6 className="card-subtitle text-muted mb-2">
-                {monthLabel ? `Income (${monthLabel})` : 'Income'}
-              </h6>
+              <h2 className="h6 card-subtitle text-muted mb-2">{incomeTitle}</h2>
               <div className="fs-4 fw-bold">
-                {latestMonth && latestMonth.totalIncome !== null && latestMonth.totalIncome !== undefined ? (
-                  formatMoney(latestMonth.totalIncome, user?.currency)
+                {lastMonth && !isMissing(lastMonth.totalIncome) ? (
+                  formatMoney(lastMonth.totalIncome, currency)
                 ) : (
-                  <span title="Not available" className="text-muted">
-                    Not available
-                  </span>
+                  <span className="text-muted">Not available</span>
                 )}
               </div>
             </div>
           </div>
         </div>
 
-        {/* Expenses card */}
-        <div className="col-12 col-sm-6 col-lg-3">
+        <div className="col-12 col-sm-6 col-xl-3">
           <div className="card h-100 shadow-sm border-0" data-testid="dashboard-expenses">
             <div className="card-body">
-              <h6 className="card-subtitle text-muted mb-2">
-                {monthLabel ? `Expenses (${monthLabel})` : 'Expenses'}
-              </h6>
+              <h2 className="h6 card-subtitle text-muted mb-2">{expensesTitle}</h2>
               <div className="fs-4 fw-bold">
-                {latestMonth && latestMonth.totalExpense !== null && latestMonth.totalExpense !== undefined ? (
-                  formatMoney(latestMonth.totalExpense, user?.currency)
+                {lastMonth && !isMissing(lastMonth.totalExpense) ? (
+                  formatMoney(lastMonth.totalExpense, currency)
                 ) : (
-                  <span title="Not available" className="text-muted">
-                    Not available
-                  </span>
+                  <span className="text-muted">Not available</span>
                 )}
               </div>
             </div>
           </div>
         </div>
 
-        {/* Savings card */}
-        <div className="col-12 col-sm-6 col-lg-3">
+        <div className="col-12 col-sm-6 col-xl-3">
           <div className="card h-100 shadow-sm border-0" data-testid="dashboard-savings">
             <div className="card-body">
-              <h6 className="card-subtitle text-muted mb-2">
-                {monthLabel ? `Savings (${monthLabel})` : 'Savings'}
-              </h6>
-              <div className="fs-4">{renderSavings()}</div>
+              <h2 className="h6 card-subtitle text-muted mb-2">{savingsTitle}</h2>
+              <div className="fs-4 fw-bold">{renderSavingsValue()}</div>
+              <p className="text-muted small mb-0 mt-2">Savings = income minus expenses</p>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Recent transactions section */}
       <div className="mt-4">
-        <h2 className="h5 mb-3 fw-bold">Recent transactions</h2>
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <h2 className="h5 mb-0 fw-bold">Recent transactions</h2>
+          <div className="d-flex flex-wrap gap-2">
+            <Link to="/transactions" className="btn btn-sm btn-outline-primary">
+              View all transactions
+            </Link>
+            <Link to="/analysis" className="btn btn-sm btn-outline-secondary">
+              Monthly analysis
+            </Link>
+          </div>
+        </div>
+
         {transactions.length === 0 ? (
-          <EmptyState
-            title="No recent transactions"
-            description={
-              <span>
-                <span className="d-block mb-3">
-                  No transactions found. Upload a statement or add a transaction to get started.
-                </span>
-                <span className="d-inline-flex gap-2">
-                  <Link to="/upload" role="button" className="btn btn-primary">
-                    Upload statement
-                  </Link>
-                  <Link to="/transactions/new" role="button" className="btn btn-outline-primary">
-                    Add transaction
-                  </Link>
-                </span>
-              </span>
-            }
-          />
+          <p className="text-muted">No recent transactions.</p>
         ) : (
           <div className="card shadow-sm border-0">
             <div className="table-responsive">
@@ -192,31 +206,34 @@ export default function Dashboard() {
                     <th scope="col">Description</th>
                     <th scope="col">Category</th>
                     <th scope="col">Type</th>
-                    <th scope="col">Amount</th>
+                    <th scope="col" className="text-end">Amount</th>
                     <th scope="col">Source</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {transactions.map((tx) => (
-                    <tr key={tx.id} data-testid={`transaction-row-${tx.id}`}>
-                      <td>{formatDate(tx.transactionDate)}</td>
-                      <td>{tx.description}</td>
-                      <td>{tx.categoryName || '—'}</td>
-                      <td>
-                        {tx.type === 'CREDIT' ? (
-                          <span className="badge bg-success">+ Credit</span>
-                        ) : (
-                          <span className="badge bg-danger">- Debit</span>
-                        )}
-                      </td>
-                      <td>{formatMoney(tx.amount, user?.currency)}</td>
-                      <td>
-                        <span className="badge bg-light text-dark border">
-                          {tx.source === 'BANK_STATEMENT' ? 'Bank' : 'Manual'}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
+                  {transactions.map((tx) => {
+                    const isCredit = tx.type === 'CREDIT';
+                    return (
+                      <tr key={tx.id} data-testid={`transaction-row-${tx.id}`}>
+                        <td className="text-nowrap">{formatDate(tx.transactionDate)}</td>
+                        <td>{tx.description}</td>
+                        <td>{tx.categoryName || '-'}</td>
+                        <td>
+                          <span className={`badge ${isCredit ? 'bg-success' : 'bg-danger'}`}>
+                            {isCredit ? '+ Credit' : '- Debit'}
+                          </span>
+                        </td>
+                        <td className="text-end text-nowrap">
+                          {formatMoney(tx.amount, currency)}
+                        </td>
+                        <td>
+                          <span className="badge bg-light text-dark border">
+                            {tx.source === 'BANK_STATEMENT' ? 'Bank' : 'Manual'}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
