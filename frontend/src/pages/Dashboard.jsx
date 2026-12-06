@@ -1,13 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth';
-import { getOverview, getMonthlySummary } from '../api/finance';
+import { getOverview, getMonthlySummary, getCategorySummary } from '../api/finance';
 import { getTransactions } from '../api/transactions';
 import { getErrorMessage, getFieldErrors } from '../utils/errors';
 import { formatMoney, formatDate } from '../utils/format';
 import Spinner from '../components/Spinner';
 import ErrorAlert from '../components/ErrorAlert';
 import EmptyState from '../components/EmptyState';
+import IncomeExpenseChart from '../components/IncomeExpenseChart';
+import SavingsTrendChart from '../components/SavingsTrendChart';
+import ExpenseCategoryChart from '../components/ExpenseCategoryChart';
+import BalanceTrendChart from '../components/BalanceTrendChart';
 
 function isMissing(value) {
   return value === null || value === undefined;
@@ -22,12 +26,12 @@ export default function Dashboard() {
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([getOverview(), getMonthlySummary(), getTransactions({ size: 5 })])
-      .then(([overview, monthSummary, transactionsPage]) => {
+    Promise.all([getOverview(), getMonthlySummary(), getTransactions({ size: 5 }), getCategorySummary()])
+      .then(([overview, monthSummary, transactionsPage, categories]) => {
         if (!cancelled) {
           setState({
             status: 'ready',
-            data: { overview, monthSummary, transactionsPage },
+            data: { overview, monthSummary, transactionsPage, categories },
             error: null,
           });
         }
@@ -66,6 +70,7 @@ export default function Dashboard() {
 
   const overview = state.data?.overview;
   const months = state.data?.monthSummary?.months ?? [];
+  const categories = state.data?.categories?.expenseCategories ?? [];
   const transactions = Array.isArray(state.data?.transactionsPage?.content)
     ? state.data.transactionsPage.content
     : [];
@@ -180,6 +185,23 @@ export default function Dashboard() {
           </div>
         </div>
       </div>
+
+      <section aria-label="Charts" className="mb-4">
+        <div className="row g-3">
+          <div className="col-12 col-xl-6">
+            <IncomeExpenseChart months={months} currency={currency} />
+          </div>
+          <div className="col-12 col-xl-6">
+            <SavingsTrendChart months={months} currency={currency} />
+          </div>
+          <div className="col-12 col-xl-6">
+            <ExpenseCategoryChart categories={categories} currency={currency} />
+          </div>
+          <div className="col-12 col-xl-6">
+            <BalanceTrendChart months={months} currency={currency} />
+          </div>
+        </div>
+      </section>
 
       <div className="mt-4">
         <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
