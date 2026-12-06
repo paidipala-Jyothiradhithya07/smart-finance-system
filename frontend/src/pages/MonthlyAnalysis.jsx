@@ -8,6 +8,9 @@ import ErrorAlert from '../components/ErrorAlert';
 import EmptyState from '../components/EmptyState';
 import IncomeExpenseChart from '../components/IncomeExpenseChart';
 import SavingsTrendChart from '../components/SavingsTrendChart';
+import ExpenseCategoryChart from '../components/ExpenseCategoryChart';
+import SpendingTrendChart from '../components/SpendingTrendChart';
+import BalanceTrendChart from '../components/BalanceTrendChart';
 
 const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -535,6 +538,20 @@ export default function MonthlyAnalysis() {
               </div>
               <div className="col-12 col-xl-6">
                 <SavingsTrendChart months={months} currency={currency} />
+              </div>
+            </div>
+          </section>
+
+          <section aria-label="More charts" className="mb-4">
+            <div className="row g-3">
+              <div className="col-12 col-xl-6">
+                <SpendingTrendChart months={months} currency={currency} />
+              </div>
+              <div className="col-12 col-xl-6">
+                <BalanceTrendChart months={months} currency={currency} />
+              </div>
+              <div className="col-12">
+                <ExpenseCategoryChart categories={data.categories.expenseCategories} currency={currency} />
               </div>
             </div>
           </section>
