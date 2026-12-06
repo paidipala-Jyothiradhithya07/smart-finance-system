@@ -6,6 +6,8 @@ import { formatMoney } from '../utils/format';
 import Spinner from '../components/Spinner';
 import ErrorAlert from '../components/ErrorAlert';
 import EmptyState from '../components/EmptyState';
+import IncomeExpenseChart from '../components/IncomeExpenseChart';
+import SavingsTrendChart from '../components/SavingsTrendChart';
 
 const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -525,6 +527,17 @@ export default function MonthlyAnalysis() {
           )}
 
           <OverviewPanel overview={data.overview} currency={currency} />
+
+          <section aria-label="Charts" className="mb-4">
+            <div className="row g-3">
+              <div className="col-12 col-xl-6">
+                <IncomeExpenseChart months={months} currency={currency} />
+              </div>
+              <div className="col-12 col-xl-6">
+                <SavingsTrendChart months={months} currency={currency} />
+              </div>
+            </div>
+          </section>
 
           <section aria-label="Months" className="mb-4">
             <h2 className="h5">Month by month</h2>
