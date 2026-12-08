@@ -185,4 +185,11 @@ public class BudgetServiceImpl implements BudgetService {
         BudgetProgressResult progress = BudgetCalculator.calculate(budget.getAmount(), spent, warningPercent);
         return BudgetMapper.toResponse(budget, progress);
     }
+    private static BigDecimal toBigDecimal(Object value) {
+        return value instanceof BigDecimal decimal ? decimal : new BigDecimal(String.valueOf(value));
+    }
+
+    private static TransactionType toType(Object value) {
+        return value instanceof TransactionType type ? type : TransactionType.valueOf(String.valueOf(value));
+    }
 }
