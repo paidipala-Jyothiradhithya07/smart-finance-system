@@ -170,7 +170,7 @@ public class BudgetServiceImpl implements BudgetService {
                 userId, ym.atDay(1), ym.atEndOfMonth());
         Map<Long, BigDecimal> spent = new HashMap<>();
         for (Object[] row : rows) {
-            if (row[2] == TransactionType.DEBIT) {
+        	if (TransactionType.DEBIT.name().equals(String.valueOf(row[2])))  {
                 BigDecimal sum = row[3] instanceof BigDecimal b ? b : new BigDecimal(row[3].toString());
                 spent.put(((Number) row[0]).longValue(), sum);
             }
