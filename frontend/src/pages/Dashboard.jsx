@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth';
 import { getOverview, getMonthlySummary, getCategorySummary } from '../api/finance';
 import { getTransactions } from '../api/transactions';
+import { getInsights } from '../api/insights';
 import { getErrorMessage, getFieldErrors } from '../utils/errors';
 import { formatMoney, formatDate } from '../utils/format';
 import Spinner from '../components/Spinner';
@@ -12,6 +13,7 @@ import IncomeExpenseChart from '../components/IncomeExpenseChart';
 import SavingsTrendChart from '../components/SavingsTrendChart';
 import ExpenseCategoryChart from '../components/ExpenseCategoryChart';
 import BalanceTrendChart from '../components/BalanceTrendChart';
+import InsightsPanel from '../components/InsightsPanel';
 
 function isMissing(value) {
   return value === null || value === undefined;
@@ -26,12 +28,12 @@ export default function Dashboard() {
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([getOverview(), getMonthlySummary(), getTransactions({ size: 5 }), getCategorySummary()])
-      .then(([overview, monthSummary, transactionsPage, categories]) => {
+    Promise.all([getOverview(), getMonthlySummary(), getTransactions({ size: 5 }), getCategorySummary(), getInsights().catch(() => null)])
+      .then(([overview, monthSummary, transactionsPage, categories, insights]) => {
         if (!cancelled) {
           setState({
             status: 'ready',
-            data: { overview, monthSummary, transactionsPage, categories },
+            data: { overview, monthSummary, transactionsPage, categories, insights },
             error: null,
           });
         }
@@ -201,6 +203,10 @@ export default function Dashboard() {
             <BalanceTrendChart months={months} currency={currency} />
           </div>
         </div>
+      </section>
+
+      <section aria-label="Insights" className="mb-4">
+        <InsightsPanel insights={state.data.insights ?? null} loading={false} error="" />
       </section>
 
       <div className="mt-4">

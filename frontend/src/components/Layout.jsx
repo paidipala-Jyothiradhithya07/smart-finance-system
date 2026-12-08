@@ -133,6 +133,15 @@ export function Layout() {
               <li className="nav-item">
                 <Link
                   className="nav-link nav-link-custom"
+                  to="/budgets"
+                  onClick={() => setIsNavOpen(false)}
+                >
+                  Budgets
+                </Link>
+              </li>
+              <li className="nav-item">
+                <Link
+                  className="nav-link nav-link-custom"
                   to="/settings"
                   onClick={() => setIsNavOpen(false)}
                 >

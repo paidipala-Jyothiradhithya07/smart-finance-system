@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { getCategorySummary, getMonthlySummary, getOverview } from '../api/finance';
+import { getInsights } from '../api/insights';
 import { getErrorMessage, getFieldErrors } from '../utils/errors';
 import { formatMoney } from '../utils/format';
 import Spinner from '../components/Spinner';
@@ -11,6 +12,7 @@ import SavingsTrendChart from '../components/SavingsTrendChart';
 import ExpenseCategoryChart from '../components/ExpenseCategoryChart';
 import SpendingTrendChart from '../components/SpendingTrendChart';
 import BalanceTrendChart from '../components/BalanceTrendChart';
+import InsightsPanel from '../components/InsightsPanel';
 
 const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -398,10 +400,18 @@ export default function MonthlyAnalysis() {
       query.to = range.to;
     }
 
-    Promise.all([getMonthlySummary(query), getOverview(query), getCategorySummary(query)])
-      .then(([summary, overview, categories]) => {
+    let insightsYear;
+    let insightsMonth;
+    if (range.to) {
+      const [year, month] = range.to.split('-');
+      insightsYear = Number(year);
+      insightsMonth = Number(month);
+    }
+
+    Promise.all([getMonthlySummary(query), getOverview(query), getCategorySummary(query), getInsights(insightsYear, insightsMonth).catch(() => null)])
+      .then(([summary, overview, categories, insights]) => {
         if (!cancelled) {
-          setResult({ key: requestKey, data: { summary, overview, categories }, error: null });
+          setResult({ key: requestKey, data: { summary, overview, categories, insights }, error: null });
         }
       })
       .catch((error) => {
@@ -530,6 +540,10 @@ export default function MonthlyAnalysis() {
           )}
 
           <OverviewPanel overview={data.overview} currency={currency} />
+
+          <section aria-label="Insights" className="mb-4">
+            <InsightsPanel insights={data.insights ?? null} loading={false} error="" />
+          </section>
 
           <section aria-label="Charts" className="mb-4">
             <div className="row g-3">

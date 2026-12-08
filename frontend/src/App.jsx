@@ -11,6 +11,7 @@ import NotFound from './pages/NotFound';
 import TransactionForm from './pages/TransactionForm';
 import UploadStatement from './pages/UploadStatement';
 import Settings from './pages/Settings';
+import Budgets from './pages/Budgets';
 
 export default function App() {
   return (
@@ -30,6 +31,7 @@ export default function App() {
           <Route path="/statements" element={<StatementUpload />} />
           <Route path="/analysis" element={<MonthlyAnalysis />} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/budgets" element={<Budgets />} />
         </Route>
       </Route>
       <Route path="*" element={<NotFound />} />
