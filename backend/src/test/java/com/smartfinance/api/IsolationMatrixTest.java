@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.UUID;
@@ -33,7 +34,8 @@ import com.jayway.jsonpath.JsonPath;
 import com.smartfinance.support.TestDatabaseGuard;
 
 import jakarta.servlet.Filter;
-
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 /**
  * User B must never reach user A's data. Another user's record is reported as 404 (not 403),
  * so B cannot even learn that the record exists. Real security chain, real JWTs, real MySQL schema.
@@ -55,6 +57,9 @@ class IsolationMatrixTest {
 
     @Autowired
     private JdbcTemplate jdbc;
+    
+    @PersistenceContext
+    private EntityManager entityManager;
 
     private MockMvc mvc;
     private String tokenA;
