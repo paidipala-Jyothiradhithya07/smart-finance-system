@@ -2,7 +2,7 @@ spring:
   datasource:
     url: jdbc:mysql://localhost:3306/smart_finance_test?useSSL=false&allowPublicKeyRetrieval=true
     username: finance_user
-    password: ${TEST_DB_PASSWORD}
+    password: Adithya@1230
   jpa:
     show-sql: false
 

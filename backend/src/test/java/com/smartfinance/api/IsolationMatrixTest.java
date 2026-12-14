@@ -280,7 +280,7 @@ class IsolationMatrixTest {
     @Test
     void theSameFileCanBeImportedByAnotherUser() throws Exception {
         uploadJanuaryAsA();
-        // the "already imported" check is per user: B uploading the same file is a fresh import
+       // the "already imported" check is per user: B uploading the same file is a fresh import
         MockMultipartFile file = new MockMultipartFile("files", "statement-2026-01.csv", "text/csv", sampleJanuary());
         mvc.perform(multipart("/api/bank-statements/upload").file(file)
                 .header(HttpHeaders.AUTHORIZATION, bearer(tokenB)))
