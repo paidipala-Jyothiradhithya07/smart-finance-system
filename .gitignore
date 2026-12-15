@@ -19,4 +19,4 @@ dist/
 # Secrets and private data (never commit these)
 application-dev.yml
 .env
-sample-data/private/
+sample-data/private/.env

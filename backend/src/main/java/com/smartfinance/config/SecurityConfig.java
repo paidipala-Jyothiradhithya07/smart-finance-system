@@ -23,12 +23,14 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import com.smartfinance.security.CustomUserDetailsService;
 import com.smartfinance.security.JwtAuthFilter;
 import com.smartfinance.security.JwtService;
+import com.smartfinance.security.LoginAttemptLimiter;
+import com.smartfinance.security.LoginRateLimitFilter;
 import com.smartfinance.security.SecurityErrorWriter;
 
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
-	private final String[] allowedOrigins;
+        private final String[] allowedOrigins;
 
     public SecurityConfig(@Value("${app.cors.allowed-origins}") String[] allowedOrigins) {
         this.allowedOrigins = allowedOrigins;
@@ -59,9 +61,19 @@ public class SecurityConfig {
     }
 
     @Bean
+    public LoginAttemptLimiter loginAttemptLimiter(
+            @Value("${app.security.login.max-failures:5}") int maxFailures,
+            @Value("${app.security.login.window-minutes:15}") long windowMinutes,
+            @Value("${app.security.login.lock-minutes:15}") long lockMinutes) {
+        return new LoginAttemptLimiter(maxFailures, windowMinutes * 60_000L, lockMinutes * 60_000L,
+                System::currentTimeMillis);
+    }
+
+    @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
                                                    JwtService jwtService,
-                                                   CustomUserDetailsService userDetailsService)
+                                                   CustomUserDetailsService userDetailsService,
+                                                   LoginAttemptLimiter loginAttemptLimiter)
             throws Exception {
         http
                 .cors(Customizer.withDefaults())
@@ -77,8 +89,10 @@ public class SecurityConfig {
                                 request, response, HttpStatus.FORBIDDEN,
                                 "You do not have permission to access this resource")))
                 .authorizeHttpRequests(auth -> auth
-                		.requestMatchers("/api/auth/register", "/api/auth/login", "/api/health", "/api/meta/currencies").permitAll()
+                                .requestMatchers("/api/auth/register", "/api/auth/login", "/api/health", "/api/meta/currencies").permitAll()
                         .anyRequest().authenticated())
+                .addFilterBefore(new LoginRateLimitFilter(loginAttemptLimiter),
+                        UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(new JwtAuthFilter(jwtService, userDetailsService),
                         UsernamePasswordAuthenticationFilter.class);
 
