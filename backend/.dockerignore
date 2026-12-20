@@ -1,0 +1,9 @@
+target/
+.git/
+.settings/
+.classpath
+.project
+.mvn/
+*.md
+src/main/resources/application-dev.yml
+src/main/resources/application-e2e.yml
